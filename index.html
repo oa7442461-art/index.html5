@@ -1,0 +1,347 @@
+index.html 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Pastebin</title>
+<style>
+body {
+    margin:0;
+    font-family:'Courier New', monospace;
+    background:#000;
+    color:#0f0;
+}
+header {
+    height:50px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 15px;
+    background:#111;
+    border-bottom:2px solid #0ff;
+}
+header h1 {
+    margin:0;
+    font-size:20px;
+    color:#0ff;
+}
+button {
+    background:#0ff;
+    border:none;
+    color:#000;
+    padding:5px 10px;
+    cursor:pointer;
+    font-weight:bold;
+    margin:2px;
+}
+button:hover {
+    background:#0f0;
+}
+
+/* Admin Panel */
+#adminPanel {
+    position:fixed;
+    top:60px;
+    right:10px;
+    background:#111;
+    border:2px solid #0ff;
+    padding:10px;
+    display:none;
+    flex-direction:column;
+    z-index:1000;
+}
+#adminPanel input {
+    margin-bottom:5px;
+    padding:5px;
+    background:#000;
+    border:1px solid #0ff;
+    color:#0f0;
+}
+
+/* Container */
+.container {
+    padding:20px;
+    max-width:1200px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:10px;
+}
+.paste-box {
+    border:2px solid #0ff;
+    padding:10px;
+    cursor:pointer;
+    border-radius:3px;
+    background:#111;
+    transition:0.3s;
+}
+.paste-box:hover {
+    box-shadow:0 0 10px #0ff;
+}
+
+/* Paper View */
+#paperView {
+    position:fixed;
+    top:60px;
+    left:0;
+    right:0;
+    bottom:0;
+    background:#111;
+    display:none;
+    flex-direction:row;
+    z-index:900;
+    padding:20px;
+}
+#pasteContentView {
+    flex:2;
+    background:#000;
+    border:2px solid #0ff;
+    padding:20px;
+    margin-right:10px;
+    overflow:auto;
+    box-shadow:0 0 20px #0ff;
+    border-radius:5px;
+}
+#commentPanel {
+    flex:1;
+    background:#000;
+    border-left:2px solid #0ff;
+    display:flex;
+    flex-direction:column;
+    padding:10px;
+    transition:all 0.3s;
+    box-shadow:0 0 20px #0ff inset;
+    border-radius:5px;
+}
+#commentPanel input {
+    margin-bottom:5px;
+    padding:5px;
+    background:#111;
+    border:1px solid #0ff;
+    color:#0f0;
+}
+
+/* Comments */
+#commentsContainer p {
+    margin:3px 0;
+    color:#0f0;
+}
+
+/* Make Paste View */
+#makePasteView {
+    position:fixed;
+    top:60px;
+    left:0;
+    right:0;
+    bottom:0;
+    background:#111;
+    display:none;
+    flex-direction:column;
+    padding:20px;
+    z-index:900;
+}
+#makePasteView input, #makePasteView textarea {
+    margin-bottom:5px;
+    padding:5px;
+    background:#000;
+    border:1px solid #0ff;
+    color:#0f0;
+}
+#makePasteView button {
+    width:100px;
+}
+
+/* Signup Modal */
+#signupModal {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.95);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction: column;
+    z-index:2000;
+}
+#signupModal input {
+    margin:5px;
+    padding:5px;
+    background:#111;
+    border:1px solid #0ff;
+    color:#0f0;
+}
+#signupModal button {
+    margin:5px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Neon Pastebin</h1>
+<div>
+<button onclick="showMakePaste()">Make Paste</button>
+<button onclick="toggleAdmin()">Admin</button>
+</div>
+</header>
+
+<div id="adminPanel">
+    <input type="password" id="adminPass" placeholder="Password">
+    <button onclick="loginAdmin()">Login</button>
+    <div id="adminContent" style="display:none;">
+        <p>Admin Commands:</p>
+        <button onclick="banUser()">Ban User</button>
+        <button onclick="pinPaste()">Pin Paste</button>
+        <button onclick="deletePaste()">Delete Paste</button>
+        <button onclick="logoutAdmin()">Logout</button>
+    </div>
+</div>
+
+<div class="container" id="pasteList"></div>
+
+<!-- Paper view -->
+<div id="paperView">
+    <div id="pasteContentView"></div>
+    <div id="commentPanel">
+        <input type="text" id="commentInput" placeholder="Add comment">
+        <button onclick="addComment()">Add</button>
+        <div id="commentsContainer"></div>
+        <button onclick="closePaper()">Close</button>
+    </div>
+</div>
+
+<!-- Make Paste View -->
+<div id="makePasteView">
+    <input type="text" id="newPasteTitle" placeholder="Title">
+    <textarea id="newPasteBody" rows="5" placeholder="Body"></textarea>
+    <div>
+        <button onclick="submitNewPaste()">Post</button>
+        <button onclick="closeMakePaste()">Cancel</button>
+    </div>
+</div>
+
+<!-- Signup -->
+<div id="signupModal">
+    <h2>Sign Up</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="signup()">Sign Up</button>
+    <button onclick="skipSignup()">Skip</button>
+</div>
+
+<script>
+// ----- Admin Panel -----
+function toggleAdmin() {
+    const panel = document.getElementById('adminPanel');
+    panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+}
+function loginAdmin() {
+    const input = document.getElementById('adminPass').value;
+    if(input === 'encrypt'){
+        document.getElementById('adminContent').style.display='block';
+        alert('Admin logged in!');
+    } else {
+        alert('Wrong password');
+    }
+}
+function logoutAdmin(){ document.getElementById('adminContent').style.display='none'; }
+
+// ----- Paste Management -----
+let pastes = [];
+let currentPasteIndex = null;
+
+function submitNewPaste(){
+    const title = document.getElementById('newPasteTitle').value || 'Untitled';
+    const body = document.getElementById('newPasteBody').value;
+    if(!body) return alert('Paste body required');
+    pastes.push({title,body,comments:[],pinned:false});
+    closeMakePaste();
+    renderPastes();
+}
+
+function renderPastes(){
+    const list = document.getElementById('pasteList');
+    list.innerHTML='';
+    // Display pinned pastes first
+    const pinned = pastes.filter(p=>p.pinned);
+    const normal = pastes.filter(p=>!p.pinned);
+    pinned.forEach(p=>{
+        const box = document.createElement('div');
+        box.className='paste-box';
+        box.textContent=p.title;
+        box.style.background='#0a0'; // pinned highlight
+        box.onclick=()=>openPaper(pastes.indexOf(p));
+        list.appendChild(box);
+    });
+    normal.forEach(p=>{
+        const box = document.createElement('div');
+        box.className='paste-box';
+        box.textContent=p.title;
+        box.onclick=()=>openPaper(pastes.indexOf(p));
+        list.appendChild(box);
+    });
+}
+
+// ----- Paper View -----
+function openPaper(index){
+    currentPasteIndex=index;
+    const paper=document.getElementById('paperView');
+    paper.style.display='flex';
+    document.getElementById('pasteContentView').innerHTML=pastes[index].body.replace(/\n/g,'<br>');
+    renderComments();
+}
+function closePaper(){ document.getElementById('paperView').style.display='none'; }
+
+// ----- Comments -----
+function addComment(){
+    const input=document.getElementById('commentInput');
+    const comment=input.value;
+    if(!comment) return;
+    pastes[currentPasteIndex].comments.push(comment);
+    input.value='';
+    renderComments();
+}
+function renderComments(){
+    const container=document.getElementById('commentsContainer');
+    container.innerHTML='';
+    pastes[currentPasteIndex].comments.forEach(c=>{
+        const p=document.createElement('p');
+        p.textContent=c;
+        container.appendChild(p);
+    });
+}
+
+// ----- Make Paste View -----
+function showMakePaste(){ document.getElementById('makePasteView').style.display='flex'; }
+function closeMakePaste(){ document.getElementById('makePasteView').style.display='none'; }
+
+// ----- Admin Commands -----
+function banUser(){ alert('User banned (demo)'); }
+function pinPaste(){
+    if(currentPasteIndex===null) return alert('Open a paste first');
+    pastes[currentPasteIndex].pinned=true;
+    renderPastes();
+}
+function deletePaste(){
+    if(currentPasteIndex===null) return alert('Open a paste first');
+    pastes.splice(currentPasteIndex,1);
+    currentPasteIndex=null;
+    renderPastes();
+    closePaper();
+}
+
+// ----- Signup -----
+function signup(){
+    const user=document.getElementById('username').value;
+    const pass=document.getElementById('password').value;
+    if(!user || !pass) return alert('Fill all fields');
+    alert(`Signed up as ${user}`);
+    document.getElementById('signupModal').style.display='none';
+}
+function skipSignup(){ document.getElementById('signupModal').style.display='none'; }
+</script>
+</body>
+</html>
